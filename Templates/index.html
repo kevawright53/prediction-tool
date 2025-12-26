@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Prediction Market Edge Finder</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: #0f0f0f;
+            color: #e0e0e0;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container { max-width: 1200px; margin: 0 auto; }
+        h1 { 
+            font-size: 2.5rem; 
+            margin-bottom: 10px;
+            background: linear-gradient(90deg, #00d4aa, #00a8ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .subtitle { color: #888; margin-bottom: 30px; }
+        
+        .tabs { display: flex; gap: 10px; margin-bottom: 20px; }
+        .tab {
+            padding: 12px 24px;
+            background: #1a1a1a;
+            border: 1px solid #333;
+            border-radius: 8px;
+            cursor: pointer;
+            color: #888;
+            transition: all 0.2s;
+        }
+        .tab:hover { border-color: #555; }
+        .tab.active { 
+            background: #00d4aa;
+            color: #000;
+            border-color: #00d4aa;
+        }
+        
+        .panel {
+            display: none;
+            background: #1a1a1a;
+            border-radius: 12px;
+            padding: 24px;
+            border: 1px solid #333;
+        }
+        .panel.active { display: block; }
+        
+        .form-group { margin-bottom: 16px; }
+        .form-group label { 
+            display: block; 
+            margin-bottom: 6px; 
+            color: #888;
+            font-size: 14px;
+        }
+        input[type="text"], input[type="number"], select {
+            width: 100%;
+            padding: 12px;
+            background: #0f0f0f;
+            border: 1px solid #333;
+            border-radius: 8px;
+            color: #e0e0e0;
+            font-size: 16px;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #00d4aa;
+        }
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        input[type="checkbox"] {
+            width: 20px;
+            height: 20px;
+        }
+        button {
+            padding: 12px 24px;
+            background: #00d4aa;
+            color: #000;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        button:hover { background: #00b894; }
+        
+        .filters {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+        .filter-btn {
+            padding: 8px 16px;
+            background: #0f0f0f;
+            border: 1px solid #333;
+            border-radius: 20px;
+            color: #888;
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .filter-btn:hover { border-color: #555; }
+        .filter-btn.active {
+            background: #00d4aa;
+            color: #000;
+            border-color: #00d4aa;
+        }
+        
+        .result-card {
+            background: #0f0f0f;
+            border-radius: 12px;
+            padding: 24px;
+            margin-top: 20px;
+            border: 1px solid #333;
+        }
+        .big-number {
+            font-size: 64px;
+            font-weight: bold;
+            text-align: center;
+            margin: 20px 0;
+        }
+        .positive { color: #00d4aa; }
+        .negative { color: #ff4757; }
+        .neutral { color: #ffa502; }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 20px;
+        }
+        .stat-box {
+            background: #1a1a1a;
+            padding: 16px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .stat-value { 
+            font-size: 28px; 
+            font-weight: bold;
+            color: #00d4aa;
+        }
+        .stat-label { 
+            font-size: 12px; 
+            color: #888;
+            margin-top: 4px;
+        }
+        
+        .markets-list {
+            max-height: 500px;
+            overflow-y: auto;
+            margin-top: 16px;
+        }
+        .market-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 16px;
+            background: #0f0f0f;
+            border-radius: 8px;
+            margin-bottom: 8px;
+            border: 1px solid #333;
+            cursor: pointer;
+            transition: border-color 0.2s;
+        }
+        .market-item:hover { border-color: #00d4aa; }
+        .market-title { font-weight: 500; }
+        .market-meta { 
+            color: #888; 
+            font-size: 12px; 
+            margin-top: 4px;
+            display: flex;
+            gap: 12px;
+        }
+        .market-price {
+            font-size: 24px;
+            font-weight: bold;
+            color: #00d4aa;
+            text-align: right;
+        }
+        .exp-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            background: #333;
+            color: #888;
+        }
+        .exp-badge.urgent { background: #ff475733; color: #ff4757; }
+        .exp-badge.soon { background: #ffa50233; color: #ffa502; }
+        .exp-badge.medium { background: #00d4aa33; color: #00d4aa; }
+        
+        .signal {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .signal.buy { background: #00d4aa22; color: #00d4aa; }
+        .signal.sell { background: #ff475722; color: #ff4757; }
+        .signal.hold { background: #ffa50222; color: #ffa502; }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #888;
+        }
+        
+        .two-col {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 768px) {
+            .two-col { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .filters { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📊 Edge Finder</h1>
+        <p class="subtitle">Find mispriced prediction markets using real-time data</p>
+        
+        <div class="tabs">
+            <div class="tab active" onclick="showPanel('markets')">Live Markets</div>
+            <div class="tab" onclick="showPanel('musk')">Musk Model</div>
+            <div class="tab" onclick="showPanel('edge')">Edge Calculator</div>
+        </div>
+        
+        <!-- Markets Panel -->
+        <div id="panel-markets" class="panel active">
+            <div class="form-group">
+                <label>Platform</label>
+                <div class="filters">
+                    <div class="filter-btn source-btn active" onclick="setSource('both')">Both</div>
+                    <div class="filter-btn source-btn" onclick="setSource('kalshi')">Kalshi</div>
+                    <div class="filter-btn source-btn" onclick="setSource('polymarket')">Polymarket</div>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label>Search Markets</label>
+                <input type="text" id="market-search" placeholder="e.g., Elon, Trump, Bitcoin..." onkeyup="searchMarkets()">
+            </div>
+            
+            <div class="form-group">
+                <label>Filter by Expiration</label>
+                <div class="filters">
+                    <div class="filter-btn exp-btn active" onclick="setExpFilter('all')">All</div>
+                    <div class="filter-btn exp-btn" onclick="setExpFilter('< 1 month')">< 1 month</div>
+                    <div class="filter-btn exp-btn" onclick="setExpFilter('1-3 months')">1-3 months</div>
+                    <div class="filter-btn exp-btn" onclick="setExpFilter('3-6 months')">3-6 months</div>
+                    <div class="filter-btn exp-btn" onclick="setExpFilter('6-12 months')">6-12 months</div>
+                    <div class="filter-btn exp-btn" onclick="setExpFilter('> 1 year')">> 1 year</div>
+                </div>
+            </div>
+            
+            <div id="markets-list" class="markets-list">
+                <div class="loading">Loading markets...</div>
+            </div>
+        </div>
+        
+        <!-- Musk Model Panel -->
+        <div id="panel-musk" class="panel">
+            <h2 style="margin-bottom: 20px;">🚀 Musk Mood Prediction Model</h2>
+            <div class="two-col">
+                <div>
+                    <div class="form-group">
+                        <label>Baseline tweets per day</label>
+                        <div style="display: flex; gap: 10px;">
+                            <input type="number" id="musk-baseline" value="37" style="flex: 1;">
+                            <button type="button" onclick="fetchElonData()" style="white-space: nowrap;">Fetch Live</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Days in month</label>
+                        <input type="number" id="musk-days" value="31">
+                    </div>
+                    <div class="form-group">
+                        <label>Major events (Starship launch, etc.)</label>
+                        <input type="number" id="musk-events" value="2">
+                    </div>
+                    <div class="form-group">
+                        <label>TSLA weekly drops >5%</label>
+                        <input type="number" id="musk-drops" value="0">
+                    </div>
+                    <div class="form-group">
+                        <div class="checkbox-group">
+                            <input type="checkbox" id="musk-crisis">
+                            <label style="margin: 0;">Crisis mode (FAA grounding, lawsuit, etc.)</label>
+                        </div>
+                    </div>
+                    <button onclick="runMuskModel()">Generate Prediction</button>
+                </div>
+                <div id="musk-result"></div>
+            </div>
+        </div>
+        
+        <!-- Edge Calculator Panel -->
+        <div id="panel-edge" class="panel">
+            <h2 style="margin-bottom: 20px;">📐 Edge Calculator</h2>
+            <div class="two-col">
+                <div>
+                    <div class="form-group">
+                        <label>Your model's probability (%)</label>
+                        <input type="number" id="edge-yours" value="65" min="0" max="100">
+                    </div>
+                    <div class="form-group">
+                        <label>Market price (¢)</label>
+                        <input type="number" id="edge-market" value="45" min="0" max="100">
+                    </div>
+                    <button onclick="calculateEdge()">Calculate Edge</button>
+                </div>
+                <div id="edge-result"></div>
+            </div>
+        </div>
+    </div>
+    
+    <script>
+        let currentExpFilter = 'all';
+        let currentSource = 'both';
+        
+        function showPanel(name) {
+            document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            document.getElementById('panel-' + name).classList.add('active');
+            event.target.classList.add('active');
+        }
+        
+        function setExpFilter(filter) {
+            currentExpFilter = filter;
+            document.querySelectorAll('.exp-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            loadMarkets(document.getElementById('market-search').value);
+        }
+        
+        function setSource(source) {
+            currentSource = source;
+            document.querySelectorAll('.source-btn').forEach(b => b.classList.remove('active'));
+            event.target.classList.add('active');
+            loadMarkets(document.getElementById('market-search').value);
+        }
+        
+        async function loadMarkets(search = '') {
+            const container = document.getElementById('markets-list');
+            container.innerHTML = '<div class="loading">Loading...</div>';
+            
+            try {
+                let allMarkets = [];
+                
+                if (currentSource === 'both' || currentSource === 'kalshi') {
+                    let url = `/api/kalshi/markets?expiration=${encodeURIComponent(currentExpFilter)}`;
+                    if (search) url += `&search=${encodeURIComponent(search)}`;
+                    const res = await fetch(url);
+                    const data = await res.json();
+                    if (data.markets) {
+                        allMarkets = allMarkets.concat(data.markets);
+                    }
+                }
+                
+                if (currentSource === 'both' || currentSource === 'polymarket') {
+                    let url = `/api/polymarket/markets?expiration=${encodeURIComponent(currentExpFilter)}`;
+                    if (search) url += `&search=${encodeURIComponent(search)}`;
+                    const res = await fetch(url);
+                    const data = await res.json();
+                    if (data.markets) {
+                        allMarkets = allMarkets.concat(data.markets);
+                    }
+                }
+                
+                allMarkets.sort((a, b) => (a.days_until_exp || 9999) - (b.days_until_exp || 9999));
+                
+                if (allMarkets.length > 0) {
+                    container.innerHTML = allMarkets.slice(0, 50).map(m => {
+                        let expClass = '';
+                        if (m.exp_category === '< 1 month') expClass = 'urgent';
+                        else if (m.exp_category === '1-3 months') expClass = 'soon';
+                        else if (m.exp_category === '3-6 months') expClass = 'medium';
+                        
+                        const daysText = m.days_until_exp !== null ? `${m.days_until_exp}d` : '?';
+                        const sourceLabel = m.source === 'polymarket' ? '🟣 PM' : '🟢 KA';
+                        
+                        return `
+                            <div class="market-item" onclick="selectMarket('${m.ticker}', ${m.yes_price || 50})">
+                                <div>
+                                    <div class="market-title">${m.title || m.ticker}</div>
+                                    <div class="market-meta">
+                                        <span>${sourceLabel}</span>
+                                        <span class="exp-badge ${expClass}">${daysText}</span>
+                                    </div>
+                                </div>
+                                <div>
+                                    <div class="market-price">${m.yes_price || '—'}¢</div>
+                                </div>
+                            </div>
+                        `;
+                    }).join('');
+                } else {
+                    container.innerHTML = '<div class="loading">No markets found</div>';
+                }
+            } catch (e) {
+                container.innerHTML = '<div class="loading">Error loading markets</div>';
+                console.error(e);
+            }
+        }
+        
+        let searchTimeout;
+        function searchMarkets() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => {
+                const search = document.getElementById('market-search').value;
+                loadMarkets(search);
+            }, 300);
+        }
+        
+        function selectMarket(ticker, price) {
+            document.getElementById('edge-market').value = price;
+            showPanel('edge');
+            document.querySelectorAll('.tab')[2].classList.add('active');
+            document.querySelectorAll('.tab')[0].classList.remove('active');
+        }
+        
+        async function runMuskModel() {
+            const data = {
+                baseline: parseInt(document.getElementById('musk-baseline').value),
+                days: parseInt(document.getElementById('musk-days').value),
+                events: parseInt(document.getElementById('musk-events').value),
+                stock_drops: parseInt(document.getElementById('musk-drops').value),
+                crisis: document.getElementById('musk-crisis').checked
+            };
+            
+            try {
+                const res = await fetch('/api/predict/musk', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                const result = await res.json();
+                
+                document.getElementById('musk-result').innerHTML = `
+                    <div class="result-card">
+                        <div class="big-number positive">${result.prediction}</div>
+                        <p style="text-align: center; color: #888;">Predicted tweets in January</p>
+                        <p style="text-align: center; margin-top: 10px;">
+                            Range: ${result.low} - ${result.high}
+                        </p>
+                        <div class="stats-grid">
+                            <div class="stat-box">
+                                <div class="stat-value">${result.breakdown.base}</div>
+                                <div class="stat-label">Base</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-value">+${result.breakdown.event_boost}</div>
+                                <div class="stat-label">Event Boost</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-value">+${result.breakdown.stock_boost}</div>
+                                <div class="stat-label">Stock Boost</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } catch (e) {
+                document.getElementById('musk-result').innerHTML = '<div class="result-card">Error running model</div>';
+            }
+        }
+        
+        async function calculateEdge() {
+            const data = {
+                your_probability: parseFloat(document.getElementById('edge-yours').value),
+                market_price: parseFloat(document.getElementById('edge-market').value)
+            };
+            
+            try {
+                const res = await fetch('/api/edge', {
+                    method: 'POST',
+                    headers: {'Content-Type': 'application/json'},
+                    body: JSON.stringify(data)
+                });
+                const result = await res.json();
+                
+                let signalClass = 'hold';
+                if (result.signal.includes('BUY')) signalClass = 'buy';
+                if (result.signal.includes('SELL')) signalClass = 'sell';
+                
+                let edgeClass = 'neutral';
+                if (result.edge > 0) edgeClass = 'positive';
+                if (result.edge < 0) edgeClass = 'negative';
+                
+                document.getElementById('edge-result').innerHTML = `
+                    <div class="result-card">
+                        <div class="big-number ${edgeClass}">${result.edge > 0 ? '+' : ''}${result.edge}%</div>
+                        <p style="text-align: center; color: #888;">Your Edge</p>
+                        <p style="text-align: center; margin-top: 20px;">
+                            <span class="signal ${signalClass}">${result.signal}</span>
+                        </p>
+                        <div class="stats-grid" style="margin-top: 30px;">
+                            <div class="stat-box">
+                                <div class="stat-value">${result.your_probability}%</div>
+                                <div class="stat-label">Your Model</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-value">${result.market_price}¢</div>
+                                <div class="stat-label">Market Price</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-value ${edgeClass}">${result.edge > 0 ? '+' : ''}${result.edge}%</div>
+                                <div class="stat-label">Edge</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } catch (e) {
+                document.getElementById('edge-result').innerHTML = '<div class="result-card">Error calculating edge</div>';
+            }
+        }
+        
+        async function fetchElonData() {
+            const btn = event.target;
+            btn.textContent = 'Loading...';
+            btn.disabled = true;
+            
+            try {
+                const res = await fetch('/api/scrape/elonmusk');
+                const data = await res.json();
+                
+                if (data.success) {
+                    document.getElementById('musk-baseline').value = data.avg_per_day;
+                    alert(`Found ${data.tweet_count} tweets over ${data.days_spanned} days.\nAverage: ${data.avg_per_day}/day\nProjected monthly: ${data.projected_monthly}`);
+                } else {
+                    alert('Error: ' + data.error);
+                }
+            } catch (e) {
+                alert('Failed to fetch data');
+            }
+            
+            btn.textContent = 'Fetch Live';
+            btn.disabled = false;
+        }
+        
+        loadMarkets();
+    </script>
+</body>
+</html>
